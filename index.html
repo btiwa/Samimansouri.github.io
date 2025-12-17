@@ -1,0 +1,1362 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>خطة تعلم Data Analysis</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            padding: 40px;
+        }
+        
+        h1 {
+            color: #667eea;
+            text-align: center;
+            margin-bottom: 10px;
+            font-size: 2.5em;
+        }
+        
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 1.1em;
+        }
+        
+        .progress-bar {
+            background: #f0f0f0;
+            height: 30px;
+            border-radius: 15px;
+            margin-bottom: 30px;
+            overflow: hidden;
+            position: relative;
+        }
+        
+        .progress-fill {
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            height: 100%;
+            width: 0%;
+            transition: width 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+        }
+        
+        .phase {
+            margin-bottom: 30px;
+            border: 2px solid #e0e0e0;
+            border-radius: 15px;
+            overflow: hidden;
+            transition: all 0.3s ease;
+        }
+        
+        .phase:hover {
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+        
+        .phase-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            user-select: none;
+        }
+        
+        .phase-header h2 {
+            font-size: 1.5em;
+        }
+        
+        .phase-progress {
+            background: rgba(255,255,255,0.3);
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 0.9em;
+        }
+        
+        .phase-content {
+            padding: 20px;
+            display: none;
+        }
+        
+        .phase-content.active {
+            display: block;
+        }
+        
+        .topic {
+            margin-bottom: 20px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            border-right: 4px solid #667eea;
+        }
+        
+        .topic-title {
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 1.2em;
+            display: flex;
+            align-items: center;
+        }
+        
+        .subtopic {
+            margin: 8px 0;
+            padding: 10px;
+            background: white;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            transition: all 0.2s ease;
+            cursor: pointer;
+        }
+        
+        .subtopic:hover {
+            background: #f0f0f0;
+            transform: translateX(-5px);
+        }
+        
+        .subtopic.completed {
+            background: #d4edda;
+            text-decoration: line-through;
+            opacity: 0.7;
+        }
+        
+        .checkbox {
+            width: 24px;
+            height: 24px;
+            border: 2px solid #667eea;
+            border-radius: 6px;
+            margin-left: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            transition: all 0.2s ease;
+        }
+        
+        .checkbox.checked {
+            background: #667eea;
+        }
+        
+        .checkbox.checked::after {
+            content: "✓";
+            color: white;
+            font-weight: bold;
+        }
+        
+        .item-text {
+            flex: 1;
+        }
+        
+        .reset-btn {
+            background: #dc3545;
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 1em;
+            margin-top: 20px;
+            display: block;
+            margin-right: auto;
+            margin-left: auto;
+            transition: all 0.3s ease;
+        }
+        
+        .reset-btn:hover {
+            background: #c82333;
+            transform: scale(1.05);
+        }
+        
+        .emoji {
+            margin-left: 10px;
+            font-size: 1.3em;
+        }
+    </style>
+</head>
+<body>
+    <script>
+        let completedItems = JSON.parse(localStorage.getItem('dataAnalystProgress') || '{}');
+        
+        function togglePhase(header) {
+            const content = header.nextElementSibling;
+            content.classList.toggle('active');
+        }
+        
+        function toggleItem(item) {
+            const checkbox = item.querySelector('.checkbox');
+            const itemText = item.querySelector('.item-text').textContent;
+            
+            if (item.classList.contains('completed')) {
+                item.classList.remove('completed');
+                checkbox.classList.remove('checked');
+                delete completedItems[itemText];
+            } else {
+                item.classList.add('completed');
+                checkbox.classList.add('checked');
+                completedItems[itemText] = true;
+            }
+            
+            localStorage.setItem('dataAnalystProgress', JSON.stringify(completedItems));
+            updateProgress();
+        }
+        
+        function updateProgress() {
+            const allItems = document.querySelectorAll('.subtopic');
+            const completedCount = document.querySelectorAll('.subtopic.completed').length;
+            const totalCount = allItems.length;
+            const percentage = Math.round((completedCount / totalCount) * 100);
+            
+            const progressFill = document.getElementById('progressFill');
+            progressFill.style.width = percentage + '%';
+            progressFill.textContent = percentage + '%';
+            
+            document.querySelectorAll('.phase').forEach(phase => {
+                const phaseItems = phase.querySelectorAll('.subtopic');
+                const phaseCompleted = phase.querySelectorAll('.subtopic.completed').length;
+                const phaseProgress = phase.querySelector('.phase-progress');
+                phaseProgress.textContent = phaseCompleted + '/' + phaseItems.length;
+            });
+        }
+        
+        function resetProgress() {
+            if (confirm('هل أنت متأكد من إعادة تعيين كل التقدم؟')) {
+                localStorage.removeItem('dataAnalystProgress');
+                completedItems = {};
+                document.querySelectorAll('.subtopic').forEach(item => {
+                    item.classList.remove('completed');
+                    item.querySelector('.checkbox').classList.remove('checked');
+                });
+                updateProgress();
+            }
+        }
+        
+        window.onload = function() {
+            document.querySelectorAll('.subtopic').forEach(item => {
+                const itemText = item.querySelector('.item-text').textContent;
+                if (completedItems[itemText]) {
+                    item.classList.add('completed');
+                    item.querySelector('.checkbox').classList.add('checked');
+                }
+            });
+            updateProgress();
+        };
+    </script>
+    <div class="container">
+        <h1>🎯 خطة تعلم Data Analysis الشاملة</h1>
+        <p class="subtitle">من الصفر إلى الاحتراف - كل ما تحتاجه للعمل في الشركات الكبرى</p>
+        
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressFill">0%</div>
+        </div>
+
+        <!-- Phase 1: Python -->
+        <div class="phase">
+            <div class="phase-header" onclick="togglePhase(this)">
+                <h2><span class="emoji">🐍</span> المرحلة 1: Python - أساسيات البرمجة</h2>
+                <span class="phase-progress">0/30</span>
+            </div>
+            <div class="phase-content">
+                <div class="topic">
+                    <div class="topic-title">📚 أساسيات Python</div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">تثبيت Python و Anaconda</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">Variables و Data Types (int, float, string, boolean)</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">Operators (حسابية، منطقية، مقارنة)</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">Strings و String Methods</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">Input و Output</div>
+                    </div>
+                </div>
+
+                <div class="topic">
+                    <div class="topic-title">🔄 التحكم في التدفق (Control Flow)</div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">If, Elif, Else Statements</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">For Loops</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">While Loops</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">Break, Continue, Pass</div>
+                    </div>
+                </div>
+
+                <div class="topic">
+                    <div class="topic-title">📦 Data Structures</div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">Lists و List Methods</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">Tuples</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">Dictionaries و Dictionary Methods</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">Sets</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">List Comprehensions</div>
+                    </div>
+                </div>
+
+                <div class="topic">
+                    <div class="topic-title">⚙️ Functions</div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">تعريف Functions</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">Parameters و Arguments</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">Return Values</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">Lambda Functions</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">*args و **kwargs</div>
+                    </div>
+                </div>
+
+                <div class="topic">
+                    <div class="topic-title">📁 العمل مع الملفات</div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">فتح وقراءة الملفات (open, read)</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">الكتابة على الملفات (write)</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">Context Managers (with statement)</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">العمل مع CSV files</div>
+                    </div>
+                </div>
+
+                <div class="topic">
+                    <div class="topic-title">❗ Error Handling</div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">Try, Except, Finally</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">أنواع Exceptions</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">Raising Exceptions</div>
+                    </div>
+                </div>
+
+                <div class="topic">
+                    <div class="topic-title">📚 Modules و Packages</div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">Import Statements</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">إنشاء Modules خاصة</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">مكتبات Python الشهيرة (overview)</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Phase 2: NumPy & Pandas -->
+        <div class="phase">
+            <div class="phase-header" onclick="togglePhase(this)">
+                <h2><span class="emoji">📊</span> المرحلة 2: NumPy & Pandas - التعامل مع البيانات</h2>
+                <span class="phase-progress">0/28</span>
+            </div>
+            <div class="phase-content">
+                <div class="topic">
+                    <div class="topic-title">🔢 NumPy</div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">NumPy Arrays و إنشائها</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">Array Indexing و Slicing</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">Array Operations (جمع، طرح، ضرب)</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">Broadcasting</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">Universal Functions (ufuncs)</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">Array Aggregations (sum, mean, std, min, max)</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">Boolean Masking</div>
+                    </div>
+                </div>
+
+                <div class="topic">
+                    <div class="topic-title">🐼 Pandas - الأساسيات</div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">Series و DataFrames</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">قراءة البيانات (read_csv, read_excel, read_json)</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">head(), tail(), info(), describe()</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">Indexing و Selection (loc, iloc)</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">Boolean Indexing و Filtering</div>
+                    </div>
+                </div>
+
+                <div class="topic">
+                    <div class="topic-title">🧹 تنظيف البيانات (Data Cleaning)</div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">التعامل مع Missing Values (isnull, dropna, fillna)</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">إزالة Duplicates (drop_duplicates)</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">تغيير Data Types (astype)</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">String Operations</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">إعادة تسمية Columns (rename)</div>
+                    </div>
+                </div>
+
+                <div class="topic">
+                    <div class="topic-title">🔧 تحويل البيانات (Data Transformation)</div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">إضافة وحذف Columns</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">Apply Functions</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">Map و Replace</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">Sorting (sort_values)</div>
+                    </div>
+                </div>
+
+                <div class="topic">
+                    <div class="topic-title">📈 التحليل والتجميع (Grouping & Aggregation)</div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">GroupBy Operations</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">Aggregation Functions (sum, mean, count, etc.)</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">Pivot Tables</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">Cross Tabulation</div>
+                    </div>
+                </div>
+
+                <div class="topic">
+                    <div class="topic-title">🔗 دمج البيانات (Merging & Joining)</div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">Merge و Join</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">Concatenate</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">أنواع Joins (inner, left, right, outer)</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Phase 3: Data Visualization -->
+        <div class="phase">
+            <div class="phase-header" onclick="togglePhase(this)">
+                <h2><span class="emoji">📉</span> المرحلة 3: Data Visualization - الرسوم البيانية</h2>
+                <span class="phase-progress">0/20</span>
+            </div>
+            <div class="phase-content">
+                <div class="topic">
+                    <div class="topic-title">📊 Matplotlib</div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">أساسيات Matplotlib و pyplot</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">Line Plots</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">Scatter Plots</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">Bar Charts</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">Histograms</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">تخصيص الرسوم (colors, labels, titles, legends)</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">Subplots و Figures</div>
+                    </div>
+                </div>
+
+                <div class="topic">
+                    <div class="topic-title">🎨 Seaborn</div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">مقدمة لـ Seaborn و Styles</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">Distribution Plots (distplot, histplot, kdeplot)</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">Categorical Plots (barplot, countplot, boxplot)</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">Heatmaps و Correlation Matrices</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">Pair Plots</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">FacetGrid للرسوم المتعددة</div>
+                    </div>
+                </div>
+
+                <div class="topic">
+                    <div class="topic-title">🎯 مبادئ التصور الجيد</div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">اختيار نوع الرسم المناسب للبيانات</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">Color Theory و Palettes</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">تجنب الرسوم المضللة (Misleading Visualizations)</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">Data-to-Ink Ratio</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">Accessibility في التصور</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">مشروع: تحليل وتصور dataset كامل</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Phase 4: SQL -->
+        <div class="phase">
+            <div class="phase-header" onclick="togglePhase(this)">
+                <h2><span class="emoji">🗃️</span> المرحلة 4: SQL - قواعد البيانات</h2>
+                <span class="phase-progress">0/25</span>
+            </div>
+            <div class="phase-content">
+                <div class="topic">
+                    <div class="topic-title">🏗️ أساسيات SQL</div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">تثبيت PostgreSQL أو MySQL</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">مفهوم قواعد البيانات و Tables</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">Data Types في SQL</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">SELECT Statement</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">WHERE Clause و Filtering</div>
+                    </div>
+                </div>
+
+                <div class="topic">
+                    <div class="topic-title">🔍 Querying البيانات</div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">ORDER BY للترتيب</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">LIMIT و OFFSET</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">DISTINCT للقيم الفريدة</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">Operators (AND, OR, NOT, IN, BETWEEN, LIKE)</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">NULL Values و IS NULL</div>
+                    </div>
+                </div>
+
+                <div class="topic">
+                    <div class="topic-title">📊 Aggregate Functions</div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">COUNT, SUM, AVG, MIN, MAX</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">GROUP BY</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">HAVING Clause</div>
+                    </div>
+                </div>
+
+                <div class="topic">
+                    <div class="topic-title">🔗 JOINS</div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">INNER JOIN</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">LEFT JOIN</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">RIGHT JOIN</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">FULL OUTER JOIN</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">SELF JOIN</div>
+                    </div>
+                </div>
+
+                <div class="topic">
+                    <div class="topic-title">🔧 Subqueries و CTEs</div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">Subqueries في WHERE</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">Subqueries في FROM</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">Common Table Expressions (WITH clause)</div>
+                    </div>
+                </div>
+
+                <div class="topic">
+                    <div class="topic-title">🪟 Window Functions</div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">ROW_NUMBER, RANK, DENSE_RANK</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">PARTITION BY</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">LAG و LEAD</div>
+                    </div>
+                </div>
+
+                <div class="topic">
+                    <div class="topic-title">✏️ Data Manipulation</div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">INSERT INTO</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">UPDATE</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">DELETE</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Phase 5: Statistics -->
+        <div class="phase">
+            <div class="phase-header" onclick="togglePhase(this)">
+                <h2><span class="emoji">📐</span> المرحلة 5: الإحصاء والرياضيات</h2>
+                <span class="phase-progress">0/18</span>
+            </div>
+            <div class="phase-content">
+                <div class="topic">
+                    <div class="topic-title">📊 الإحصاء الوصفي</div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">مقاييس النزعة المركزية (Mean, Median, Mode)</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">مقاييس التشتت (Range, Variance, Standard Deviation)</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">Percentiles و Quartiles</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">IQR و Outlier Detection</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">Skewness و Kurtosis</div>
+                    </div>
+                </div>
+
+                <div class="topic">
+                    <div class="topic-title">🎲 الاحتمالات</div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">أساسيات الاحتمالات</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">Conditional Probability</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">Bayes' Theorem</div>
+                    </div>
+                </div>
+
+                <div class="topic">
+                    <div class="topic-title">📈 التوزيعات الإحصائية</div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">Normal Distribution</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">Binomial Distribution</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">Poisson Distribution</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">Central Limit Theorem</div>
+                    </div>
+                </div>
+
+                <div class="topic">
+                    <div class="topic-title">🔬 الإحصاء الاستنتاجي</div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">Hypothesis Testing</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">P-value و Significance Level</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">T-tests (one-sample, two-sample)</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">Chi-Square Tests</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">Confidence Intervals</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">Correlation و Regression Analysis</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Phase 6: Power BI / Tableau -->
+        <div class="phase">
+            <div class="phase-header" onclick="togglePhase(this)">
+                <h2><span class="emoji">📱</span> المرحلة 6: Power BI - Business Intelligence</h2>
+                <span class="phase-progress">0/22</span>
+            </div>
+            <div class="phase-content">
+                <div class="topic">
+                    <div class="topic-title">🚀 أساسيات Power BI</div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">تثبيت Power BI Desktop</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">واجهة Power BI (Power Query, Data Model, Report View)</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">استيراد البيانات من مصادر متعددة</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">Power Query لتنظيف البيانات</div>
+                    </div>
+                </div>
+
+                <div class="topic">
+                    <div class="topic-title">🗂️ Data Modeling</div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">Relationships بين الجداول</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">Star Schema و Snowflake Schema</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">Cardinality و Cross-filter Direction</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">Calculated Columns vs Measures</div>
+                    </div>
+                </div>
+
+                <div class="topic">
+                    <div class="topic-title">💻 DAX Language</div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">أساسيات DAX Syntax</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">Calculated Columns</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">Measures و Aggregations</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">CALCULATE و FILTER Functions</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">Time Intelligence Functions</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">ALL, ALLSELECTED, ALLEXCEPT</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">RELATED و RELATEDTABLE</div>
+                    </div>
+                </div>
+
+                <div class="topic">
+                    <div class="topic-title">📊 Visualizations</div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">أنواع الـ Visuals (Charts, Tables, Cards)</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">Slicers و Filters</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">Tooltips و Drillthrough</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">Custom Visuals من Marketplace</div>
+                    </div>
+                </div>
+
+                <div class="topic">
+                    <div class="topic-title">🎨 Dashboard Design</div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">تصميم Dashboard احترافي</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">Themes و Formatting</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">Publishing to Power BI Service</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">مشروع: بناء Dashboard متكامل</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Phase 7: Advanced Analysis -->
+        <div class="phase">
+            <div class="phase-header" onclick="togglePhase(this)">
+                <h2><span class="emoji">🚀</span> المرحلة 7: التحليل المتقدم</h2>
+                <span class="phase-progress">0/15</span>
+            </div>
+            <div class="phase-content">
+                <div class="topic">
+                    <div class="topic-title">🧪 A/B Testing</div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">مفهوم A/B Testing</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">تصميم التجارب</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">Sample Size Calculation</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">تحليل النتائج و Statistical Significance</div>
+                    </div>
+                </div>
+
+                <div class="topic">
+                    <div class="topic-title">👥 Cohort Analysis</div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">مفهوم Cohort Analysis</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">Retention Analysis</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">Churn Rate</div>
+                    </div>
+                </div>
+
+                <div class="topic">
+                    <div class="topic-title">🔄 Funnel Analysis</div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">بناء Sales/Marketing Funnels</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">Conversion Rate Optimization</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">Drop-off Analysis</div>
+                    </div>
+                </div>
+
+                <div class="topic">
+                    <div class="topic-title">📅 Time Series Analysis</div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">مفاهيم Time Series</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">Trends, Seasonality, Cycles</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">Moving Averages</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">Basic Forecasting</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">مشروع: تحليل Sales Trend وتوقع المبيعات</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Phase 8: Machine Learning Basics -->
+        <div class="phase">
+            <div class="phase-header" onclick="togglePhase(this)">
+                <h2><span class="emoji">🤖</span> المرحلة 8: مقدمة Machine Learning</h2>
+                <span class="phase-progress">0/14</span>
+            </div>
+            <div class="phase-content">
+                <div class="topic">
+                    <div class="topic-title">🎓 ML Fundamentals</div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">الفرق بين Supervised و Unsupervised Learning</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">Train/Test Split</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">Overfitting و Underfitting</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">Model Evaluation Metrics</div>
+                    </div>
+                </div>
+
+                <div class="topic">
+                    <div class="topic-title">📉 Regression Models</div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">Linear Regression</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">Multiple Linear Regression</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">R-squared و RMSE</div>
+                    </div>
+                </div>
+
+                <div class="topic">
+                    <div class="topic-title">🎯 Classification Models</div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">Logistic Regression</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">Decision Trees</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">Random Forest (مقدمة)</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">Confusion Matrix, Accuracy, Precision, Recall</div>
+                    </div>
+                </div>
+
+                <div class="topic">
+                    <div class="topic-title">🔍 Clustering</div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">K-Means Clustering</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">Elbow Method</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">مشروع: Customer Segmentation</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Phase 9: Tools & Collaboration -->
+        <div class="phase">
+            <div class="phase-header" onclick="togglePhase(this)">
+                <h2><span class="emoji">🛠️</span> المرحلة 9: أدوات العمل والتعاون</h2>
+                <span class="phase-progress">0/12</span>
+            </div>
+            <div class="phase-content">
+                <div class="topic">
+                    <div class="topic-title">📝 Git & GitHub</div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">تثبيت Git</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">أساسيات Git (init, add, commit, push)</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">Branches و Merging</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">إنشاء GitHub Repository</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">README.md و Documentation</div>
+                    </div>
+                </div>
+
+                <div class="topic">
+                    <div class="topic-title">📓 Jupyter Notebooks</div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">استخدام Jupyter Notebooks</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">Markdown في Notebooks</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">تنظيم التحليل في Notebooks</div>
+                    </div>
+                </div>
+
+                <div class="topic">
+                    <div class="topic-title">☁️ Cloud Platforms (مقدمة)</div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">Google Colab</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">مقدمة Google BigQuery أو AWS</div>
+                    </div>
+                </div>
+
+                <div class="topic">
+                    <div class="topic-title">📊 Excel (أساسيات سريعة)</div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">Pivot Tables</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">VLOOKUP و INDEX-MATCH</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Phase 10: Business Skills & Portfolio -->
+        <div class="phase">
+            <div class="phase-header" onclick="togglePhase(this)">
+                <h2><span class="emoji">💼</span> المرحلة 10: مهارات الأعمال والـ Portfolio</h2>
+                <span class="phase-progress">0/16</span>
+            </div>
+            <div class="phase-content">
+                <div class="topic">
+                    <div class="topic-title">📈 Business Acumen</div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">فهم KPIs و Business Metrics</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">CAC, LTV, ARPU, Churn Rate</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">فهم Business Models المختلفة</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">قراءة Financial Statements (أساسيات)</div>
+                    </div>
+                </div>
+
+                <div class="topic">
+                    <div class="topic-title">🗣️ Communication Skills</div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">Data Storytelling</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">تقديم Presentations فعالة</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">كتابة التقارير التحليلية</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">شرح النتائج لغير التقنيين</div>
+                    </div>
+                </div>
+
+                <div class="topic">
+                    <div class="topic-title">💼 بناء Portfolio</div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">مشروع 1: تحليل مبيعات E-commerce</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">مشروع 2: Customer Behavior Analysis</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">مشروع 3: Power BI Dashboard متقدم</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">مشروع 4: Predictive Model بسيط</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">مشروع 5: SQL Analysis معقد</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">رفع المشاريع على GitHub</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">إنشاء LinkedIn Profile احترافي</div>
+                    </div>
+                    <div class="subtopic" onclick="toggleItem(this)">
+                        <div class="checkbox"></div>
+                        <div class="item-text">إنشاء موقع Portfolio شخصي (اختياري)</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <button class="reset-btn" onclick="resetProgress()">🔄 إعادة تعيين التقدم</button>
+    </div>
+
+</body>
+</html>
